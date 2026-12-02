@@ -6,56 +6,55 @@ en **dos respaldos**, igual que antes:
 - `AkilFlowOperaciones.bak`: base de operaciones (OLTP), Fases 1 a 3.
 - `dwh_AkilFlow.bak`: Data Warehouse, Fases 4 y 5.
 
-Todo está en `01_Proyecto_SQL/`:
+```
+01_Proyecto_SQL/
+├── AkilFlowOperaciones.bak      ← respaldo de operaciones
+├── dwh_AkilFlow.bak             ← respaldo del Data Warehouse
+├── Restaurar_Proyecto.sql       ← 1) restaurar (F5)
+├── Fase1_Tablas_Indices/Consultas_Fase1.sql      ← 2) probar cada fase
+├── Fase2_Seguridad_Cifrado/Consultas_Fase2.sql
+├── Fase3_Auditoria_Backups/Consultas_Fase3.sql
+├── Fase4_DataWarehouse_ETL/Consultas_Fase4.sql
+├── Fase5_Consultas_OLAP/Consultas_Fase5.sql
+└── codigo_fuente/               ← cómo se construyeron las bases (no hace falta ejecutarlo)
+```
 
-| Archivo | Para qué sirve |
+| Fase | Qué se prueba (criterio de la rúbrica) |
 |---|---|
-| `FaseN_.../1_Script_FaseN.sql` | Construye esa fase (código fuente) |
-| `FaseN_.../2_Consultas_FaseN.sql` | Consultas para mostrar esa fase en la exposición |
-| `Generar_Backups.sql` | Crea los dos `.bak` en `C:\AkilFlow\` |
-| `Restaurar_Proyecto.sql` | Restaura los dos `.bak` en otra PC (el aula) |
-| `AkilFlowOperaciones.bak` · `dwh_AkilFlow.bak` | Los respaldos de entrega |
-
-| Fase | Carpeta | Tema (criterio de la rúbrica) |
-|---|---|---|
-| 1 | `Fase1_Tablas_Indices` | 6 tablas en 3FN, PK/FK/CHECK, datos e índices clúster / no clúster |
-| 2 | `Fase2_Seguridad_Cifrado` | Logins y usuarios (2 capas), 3 roles con GRANT/DENY/REVOKE, cifrado AES_256 |
-| 3 | `Fase3_Auditoria_Backups` | SQL Server Audit, Extended Events (> 2 s), backups FULL/DIFF/LOG cifrados y restauración |
-| 4 | `Fase4_DataWarehouse_ETL` | Data Warehouse `dwh_AkilFlow` en estrella (staging, 4 dimensiones, hechos) y ETL con MERGE |
-| 5 | `Fase5_Consultas_OLAP` | Vista para BI, rol analista y consultas ROLLUP, CUBE, RANK, LAG, slice y dice |
+| 1 | 6 tablas en 3FN, PK/FK/CHECK y el índice no clúster en el plan de ejecución (de Scan a Seek, 2 lecturas) |
+| 2 | Logins y usuarios (2 capas), 3 roles con GRANT/DENY/REVOKE y cifrado AES_256 del DNI y teléfono |
+| 3 | Bitácora de auditoría, Extended Events (> 2 s), backups FULL/DIFF/LOG cifrados y simulacro de restauración |
+| 4 | Data Warehouse en estrella (staging, 4 dimensiones, hechos), conciliación y ETL incremental con MERGE |
+| 5 | Vista para BI, rol analista y consultas ROLLUP, CUBE, RANK, LAG, ROW_NUMBER, slice y dice |
 
 ## Requisitos
 
-- **SQL Server 2022 Developer** (gratis) + SSMS. Express no sirve: no permite backups cifrados.
+- **SQL Server 2022 Developer** (gratis) + SSMS. Express no sirve: no permite backups cifrados (Fase 3).
 - Entrar en SSMS como administrador (autenticación de Windows).
 - Para entrar con los logins del proyecto, activar el modo **mixto**: clic derecho en el servidor →
   Propiedades → Seguridad → "Modo de autenticación de SQL Server y Windows" → reiniciar el servicio.
 
-## 1. Generar los `.bak` (una sola vez, en tu PC)
+## Cómo probar
 
-Abrir en SSMS y ejecutar con **F5**, en este orden:
-
-1. `Fase1_Tablas_Indices/1_Script_Fase1.sql`
-2. `Fase2_Seguridad_Cifrado/1_Script_Fase2.sql`
-3. `Fase3_Auditoria_Backups/1_Script_Fase3.sql`
-4. `Fase4_DataWarehouse_ETL/1_Script_Fase4.sql`
-5. `Fase5_Consultas_OLAP/1_Script_Fase5.sql`
-6. `Generar_Backups.sql`
-
-Copia `C:\AkilFlow\AkilFlowOperaciones.bak` y `C:\AkilFlow\dwh_AkilFlow.bak` a `01_Proyecto_SQL/`
-para entregarlos.
-
-## 2. Restaurar (en el aula)
-
-1. Copia los dos `.bak` en `C:\AkilFlow\`.
-2. Abre `Restaurar_Proyecto.sql` y ejecútalo con **F5**. Además de restaurar las dos bases,
-   vuelve a crear lo que **no viaja dentro de un `.bak`** porque vive en `master`: logins,
-   auditoría del servidor, Extended Events y el certificado de backups.
-3. Para cada fase, abre su `2_Consultas_FaseN.sql` y ejecútalo por bloques (seleccionar y F5).
+1. Copia `AkilFlowOperaciones.bak` y `dwh_AkilFlow.bak` en `C:\AkilFlow\`.
+2. Abre `Restaurar_Proyecto.sql` y ejecútalo con **F5**. Restaura las dos bases y vuelve a crear
+   lo que **no viaja dentro de un `.bak`** porque vive en `master`: logins, auditoría del servidor,
+   Extended Events y el certificado de backups.
+3. Abre `Consultas_Fase1.sql` … `Consultas_Fase5.sql` y ejecútalos por bloques (seleccionar y F5).
+   En la Fase 1 activa antes "Incluir plan de ejecución real" (Ctrl+M).
 
 Si aparece *"Operating system error 5 (Access is denied)"*, copia los `.bak` en la carpeta `Backup`
 de SQL Server (por ejemplo `C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Backup\`)
 y cambia la línea `@carpeta` al inicio de `Restaurar_Proyecto.sql`.
+
+En la Fase 3, el aviso *"The certificate used for encrypting ... has not been backed up"* es normal
+en la PC del aula: el certificado de backups se crea nuevo al restaurar.
+
+## Volver a generar los `.bak`
+
+- **Docker (Linux):** `01_Proyecto_SQL/codigo_fuente/generar_baks_docker.sh generar` y luego `probar`.
+- **Windows:** ejecutar con F5 `codigo_fuente/1_Script_Fase1.sql` … `1_Script_Fase5.sql` y luego
+  `codigo_fuente/Generar_Backups.sql` (deja los `.bak` en `C:\AkilFlow\`).
 
 ## Credenciales (laboratorio)
 
