@@ -6,7 +6,7 @@
       (si sale "Access is denied", copiarlos en la carpeta Backup
        de SQL Server y cambiar @carpeta)
    2. Ejecutar con F5.
-   3. Luego usar las consultas de cada fase: FaseN\2_Consultas_FaseN.sql
+   3. Luego usar las consultas de cada fase: FaseN\Consultas_FaseN.sql
    ========================================================= */
 USE master;
 GO

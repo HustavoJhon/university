@@ -5,7 +5,7 @@
    Requisito: Fase 4 terminada.
    Ejecutar completo con F5.
    Las consultas OLAP (ROLLUP, CUBE, funciones de ventana)
-   están en 2_Consultas_Fase5.sql.
+   están en Consultas_Fase5.sql.
    ========================================================= */
 USE dwh_AkilFlow;
 GO

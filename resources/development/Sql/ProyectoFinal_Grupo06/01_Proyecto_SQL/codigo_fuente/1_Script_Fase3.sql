@@ -82,7 +82,7 @@ GO
    - RECOVERY FULL: guarda todo en el log y permite backups de LOG.
    - Certificado en master para CIFRAR los backups.
    - Estrategia: FULL semanal, DIFF diario, LOG cada 15 min
-     (se prueba en 2_Consultas_Fase3.sql).
+     (se prueba en Consultas_Fase3.sql).
    --------------------------------------------------------- */
 ALTER DATABASE AkilFlowOperaciones SET RECOVERY FULL;
 GO

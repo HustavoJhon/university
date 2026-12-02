@@ -204,7 +204,7 @@ CREATE NONCLUSTERED INDEX IX_viajes_ruta        ON viajes (ruta_id);
 CREATE NONCLUSTERED INDEX IX_viajes_fecha       ON viajes (fecha_salida);
 CREATE NONCLUSTERED INDEX IX_encomiendas_viaje  ON encomiendas (viaje_id);
 
--- Índice "que cubre" la consulta de encomiendas por fecha (ver 2_Consultas_Fase1.sql)
+-- Índice "que cubre" la consulta de encomiendas por fecha (ver Consultas_Fase1.sql)
 CREATE NONCLUSTERED INDEX IX_encomiendas_fecha
     ON encomiendas (fecha_registro)
     INCLUDE (peso_kg, precio);
