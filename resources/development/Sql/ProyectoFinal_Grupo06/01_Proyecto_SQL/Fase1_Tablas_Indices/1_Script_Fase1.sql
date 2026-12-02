@@ -2,24 +2,24 @@
    PROYECTO FINAL BD2 - GRUPO 6 - Transportes Akil S.A.C.
    FASE 1: Base de datos, tablas (3FN), datos e índices
    ---------------------------------------------------------
-   Ejecutar completo con F5. Al final crea C:\AkilFlow\AkilFlow_Fase1.bak
+   Ejecutar completo con F5.
    ========================================================= */
 
 USE master;
 GO
 
 -- Si la base ya existe la borramos para empezar de cero
-IF DB_ID('AkilFlow') IS NOT NULL
+IF DB_ID('AkilFlowOperaciones') IS NOT NULL
 BEGIN
-    ALTER DATABASE AkilFlow SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-    DROP DATABASE AkilFlow;
+    ALTER DATABASE AkilFlowOperaciones SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE AkilFlowOperaciones;
 END
 GO
 
-CREATE DATABASE AkilFlow;
+CREATE DATABASE AkilFlowOperaciones;
 GO
 
-USE AkilFlow;
+USE AkilFlowOperaciones;
 GO
 
 /* ---------------------------------------------------------
@@ -219,13 +219,3 @@ UNION ALL SELECT 'viajes',      COUNT(*) FROM viajes
 UNION ALL SELECT 'encomiendas', COUNT(*) FROM encomiendas;
 GO
 
-/* ---------------------------------------------------------
-   BACKUP DE LA FASE 1: guarda la base tal como quedó en esta fase.
-   Se restaura con 3_Restaurar_Fase1.sql
-   --------------------------------------------------------- */
-USE master;
-GO
-EXEC xp_create_subdir 'C:\AkilFlow';
-BACKUP DATABASE AkilFlow TO DISK = 'C:\AkilFlow\AkilFlow_Fase1.bak'
-WITH FORMAT, INIT, CHECKSUM;
-GO

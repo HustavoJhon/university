@@ -2,27 +2,27 @@
    PROYECTO FINAL BD2 - GRUPO 6 - Transportes Akil S.A.C.
    FASE 4: Data Warehouse (esquema estrella) y ETL con MERGE
    ---------------------------------------------------------
-   Requisito: Fase 3 terminada (o restaurar AkilFlow_Fase3.bak).
-   Ejecutar completo con F5. Al final crea C:\AkilFlow\AkilFlow_Fase4.bak
+   Requisito: Fase 3 terminada.
+   Ejecutar completo con F5.
    Grano de la tabla de hechos: 1 fila = 1 encomienda.
    ========================================================= */
 USE master;
 GO
 
-IF DB_ID('AkilFlow_DW') IS NOT NULL
+IF DB_ID('dwh_AkilFlow') IS NOT NULL
 BEGIN
-    ALTER DATABASE AkilFlow_DW SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-    DROP DATABASE AkilFlow_DW;
+    ALTER DATABASE dwh_AkilFlow SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE dwh_AkilFlow;
 END
 GO
 
-CREATE DATABASE AkilFlow_DW;
+CREATE DATABASE dwh_AkilFlow;
 GO
-USE AkilFlow_DW;
+USE dwh_AkilFlow;
 GO
 
 /* ---------------------------------------------------------
-   1. STAGING: copia "cruda" de los datos que vienen de AkilFlow
+   1. STAGING: copia "cruda" de los datos que vienen de AkilFlowOperaciones
    --------------------------------------------------------- */
 CREATE TABLE stg_encomiendas (
     encomienda_id  INT,
@@ -117,7 +117,7 @@ GO
 
 /* ---------------------------------------------------------
    4. PROCEDIMIENTO ETL
-   E = Extract: copiar de AkilFlow a staging
+   E = Extract: copiar de AkilFlowOperaciones a staging
    T = Transform: limpiar (TRIM, UPPER) y buscar las SK
    L = Load: MERGE inserta lo nuevo y actualiza lo que cambió
    Se puede ejecutar muchas veces: solo carga lo nuevo (incremental).
@@ -133,9 +133,9 @@ BEGIN
     INSERT INTO stg_encomiendas
     SELECT e.encomienda_id, e.fecha_registro, v.ruta_id, r.origen_id, v.vehiculo_id,
            e.peso_kg, e.precio, e.estado
-    FROM AkilFlow.dbo.encomiendas e
-    JOIN AkilFlow.dbo.viajes v ON v.viaje_id = e.viaje_id
-    JOIN AkilFlow.dbo.rutas  r ON r.ruta_id  = v.ruta_id;
+    FROM AkilFlowOperaciones.dbo.encomiendas e
+    JOIN AkilFlowOperaciones.dbo.viajes v ON v.viaje_id = e.viaje_id
+    JOIN AkilFlowOperaciones.dbo.rutas  r ON r.ruta_id  = v.ruta_id;
 
     -- Limpieza: quitamos filas con datos inválidos
     DELETE FROM stg_encomiendas WHERE peso_kg <= 0 OR precio < 0 OR fecha_registro IS NULL;
@@ -143,7 +143,7 @@ BEGIN
     -- DIMENSIONES con MERGE
     MERGE dim_sucursal AS d
     USING (SELECT sucursal_id, TRIM(nombre) AS nombre, UPPER(TRIM(ciudad)) AS ciudad, departamento
-           FROM AkilFlow.dbo.sucursales) AS o
+           FROM AkilFlowOperaciones.dbo.sucursales) AS o
     ON d.sucursal_id = o.sucursal_id
     WHEN MATCHED AND (d.nombre <> o.nombre OR d.ciudad <> o.ciudad) THEN
         UPDATE SET d.nombre = o.nombre, d.ciudad = o.ciudad, d.departamento = o.departamento
@@ -153,9 +153,9 @@ BEGIN
 
     MERGE dim_ruta AS d
     USING (SELECT r.ruta_id, r.codigo, UPPER(so.ciudad) AS origen, UPPER(sd.ciudad) AS destino, r.distancia_km
-           FROM AkilFlow.dbo.rutas r
-           JOIN AkilFlow.dbo.sucursales so ON so.sucursal_id = r.origen_id
-           JOIN AkilFlow.dbo.sucursales sd ON sd.sucursal_id = r.destino_id) AS o
+           FROM AkilFlowOperaciones.dbo.rutas r
+           JOIN AkilFlowOperaciones.dbo.sucursales so ON so.sucursal_id = r.origen_id
+           JOIN AkilFlowOperaciones.dbo.sucursales sd ON sd.sucursal_id = r.destino_id) AS o
     ON d.ruta_id = o.ruta_id
     WHEN MATCHED AND d.distancia_km <> o.distancia_km THEN
         UPDATE SET d.distancia_km = o.distancia_km
@@ -164,7 +164,7 @@ BEGIN
         VALUES (o.ruta_id, o.codigo, o.origen, o.destino, o.distancia_km);
 
     MERGE dim_vehiculo AS d
-    USING (SELECT vehiculo_id, placa, marca, tipo FROM AkilFlow.dbo.vehiculos) AS o
+    USING (SELECT vehiculo_id, placa, marca, tipo FROM AkilFlowOperaciones.dbo.vehiculos) AS o
     ON d.vehiculo_id = o.vehiculo_id
     WHEN MATCHED AND (d.marca <> o.marca OR d.tipo <> o.tipo) THEN
         UPDATE SET d.marca = o.marca, d.tipo = o.tipo
@@ -199,19 +199,7 @@ GO
 EXEC sp_etl_encomiendas;
 GO
 
-PRINT 'FASE 4 TERMINADA: Data Warehouse AkilFlow_DW cargado.';
+PRINT 'FASE 4 TERMINADA: Data Warehouse dwh_AkilFlow cargado.';
 SELECT * FROM etl_log;
 GO
 
-/* ---------------------------------------------------------
-   BACKUP DE LA FASE 4: guarda la base tal como quedó en esta fase.
-   Se restaura con 3_Restaurar_Fase4.sql
-   --------------------------------------------------------- */
-USE master;
-GO
-EXEC xp_create_subdir 'C:\AkilFlow';
-BACKUP DATABASE AkilFlow TO DISK = 'C:\AkilFlow\AkilFlow_Fase4.bak'
-WITH FORMAT, INIT, CHECKSUM;
-BACKUP DATABASE AkilFlow_DW TO DISK = 'C:\AkilFlow\AkilFlow_DW_Fase4.bak'
-WITH FORMAT, INIT, CHECKSUM;
-GO

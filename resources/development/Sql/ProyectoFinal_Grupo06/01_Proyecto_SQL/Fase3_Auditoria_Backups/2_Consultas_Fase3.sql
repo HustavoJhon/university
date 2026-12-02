@@ -2,7 +2,7 @@
    FASE 3 - CONSULTAS PARA LA EXPOSICIÓN
    Ejecutar por partes (cada bloque termina en GO).
    ========================================================= */
-USE AkilFlow;
+USE AkilFlowOperaciones;
 GO
 
 /* ---------------------------------------------------------
@@ -36,7 +36,7 @@ SELECT TOP 10
        object_name       AS objeto,
        statement         AS sentencia
 FROM sys.fn_get_audit_file('C:\AkilFlow\Auditoria\*.sqlaudit', DEFAULT, DEFAULT)
-WHERE database_name = 'AkilFlow'
+WHERE database_name = 'AkilFlowOperaciones'
 ORDER BY event_time DESC;
 GO
 
@@ -72,26 +72,26 @@ GO
 USE master;
 GO
 
-SELECT name, recovery_model_desc AS modelo FROM sys.databases WHERE name = 'AkilFlow';
+SELECT name, recovery_model_desc AS modelo FROM sys.databases WHERE name = 'AkilFlowOperaciones';
 
 -- 3.1 Backup COMPLETO (FULL)
-BACKUP DATABASE AkilFlow TO DISK = 'C:\AkilFlow\Backups\AkilFlow_FULL.bak'
+BACKUP DATABASE AkilFlowOperaciones TO DISK = 'C:\AkilFlow\Backups\AkilFlow_FULL.bak'
 WITH FORMAT, INIT, CHECKSUM,
      ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = cert_backup);
 
-INSERT INTO AkilFlow.dbo.vehiculos (placa, marca, tipo, capacidad_kg)
+INSERT INTO AkilFlowOperaciones.dbo.vehiculos (placa, marca, tipo, capacidad_kg)
 VALUES ('DRP-001', 'Volvo', 'camion', 9000);
 
 -- 3.2 Backup DIFERENCIAL: solo lo que cambió desde el FULL
-BACKUP DATABASE AkilFlow TO DISK = 'C:\AkilFlow\Backups\AkilFlow_DIFF.bak'
+BACKUP DATABASE AkilFlowOperaciones TO DISK = 'C:\AkilFlow\Backups\AkilFlow_DIFF.bak'
 WITH DIFFERENTIAL, FORMAT, INIT, CHECKSUM,
      ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = cert_backup);
 
-INSERT INTO AkilFlow.dbo.vehiculos (placa, marca, tipo, capacidad_kg)
+INSERT INTO AkilFlowOperaciones.dbo.vehiculos (placa, marca, tipo, capacidad_kg)
 VALUES ('DRP-002', 'Scania', 'camion', 9500);
 
 -- 3.3 Backup del LOG de transacciones
-BACKUP LOG AkilFlow TO DISK = 'C:\AkilFlow\Backups\AkilFlow_LOG.trn'
+BACKUP LOG AkilFlowOperaciones TO DISK = 'C:\AkilFlow\Backups\AkilFlow_LOG.trn'
 WITH FORMAT, INIT, CHECKSUM,
      ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = cert_backup);
 GO
@@ -102,7 +102,7 @@ SELECT TOP 3 database_name AS base,
        backup_finish_date AS fecha,
        key_algorithm AS cifrado
 FROM msdb.dbo.backupset
-WHERE database_name = 'AkilFlow'
+WHERE database_name = 'AkilFlowOperaciones'
 ORDER BY backup_finish_date DESC;
 GO
 
@@ -112,29 +112,29 @@ GO
    RECOVERY   = "último backup, deja la base lista para usar"
    --------------------------------------------------------- */
 DECLARE @datos NVARCHAR(300) = CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS NVARCHAR(300));
-DECLARE @mdf   NVARCHAR(300) = @datos + 'AkilFlow_Prueba.mdf';
-DECLARE @ldf   NVARCHAR(300) = @datos + 'AkilFlow_Prueba_log.ldf';
+DECLARE @mdf   NVARCHAR(300) = @datos + 'AkilFlowOperaciones_DR.mdf';
+DECLARE @ldf   NVARCHAR(300) = @datos + 'AkilFlowOperaciones_DR_log.ldf';
 
-IF DB_ID('AkilFlow_Prueba') IS NOT NULL
-    DROP DATABASE AkilFlow_Prueba;
+IF DB_ID('AkilFlowOperaciones_DR') IS NOT NULL
+    DROP DATABASE AkilFlowOperaciones_DR;
 
-RESTORE DATABASE AkilFlow_Prueba FROM DISK = 'C:\AkilFlow\Backups\AkilFlow_FULL.bak'
-WITH MOVE 'AkilFlow' TO @mdf, MOVE 'AkilFlow_log' TO @ldf, NORECOVERY;
+RESTORE DATABASE AkilFlowOperaciones_DR FROM DISK = 'C:\AkilFlow\Backups\AkilFlow_FULL.bak'
+WITH MOVE 'AkilFlowOperaciones' TO @mdf, MOVE 'AkilFlowOperaciones_log' TO @ldf, NORECOVERY;
 
-RESTORE DATABASE AkilFlow_Prueba FROM DISK = 'C:\AkilFlow\Backups\AkilFlow_DIFF.bak'
+RESTORE DATABASE AkilFlowOperaciones_DR FROM DISK = 'C:\AkilFlow\Backups\AkilFlow_DIFF.bak'
 WITH NORECOVERY;
 
-RESTORE LOG AkilFlow_Prueba FROM DISK = 'C:\AkilFlow\Backups\AkilFlow_LOG.trn'
+RESTORE LOG AkilFlowOperaciones_DR FROM DISK = 'C:\AkilFlow\Backups\AkilFlow_LOG.trn'
 WITH RECOVERY;
 GO
 
 -- 4.1 Validación: deben aparecer DRP-001 (vino en el DIFF) y DRP-002 (vino en el LOG)
-SELECT placa, marca FROM AkilFlow_Prueba.dbo.vehiculos WHERE placa LIKE 'DRP%';
+SELECT placa, marca FROM AkilFlowOperaciones_DR.dbo.vehiculos WHERE placa LIKE 'DRP%';
 
-SELECT (SELECT COUNT(*) FROM AkilFlow.dbo.encomiendas)        AS encomiendas_original,
-       (SELECT COUNT(*) FROM AkilFlow_Prueba.dbo.encomiendas) AS encomiendas_restaurada;
+SELECT (SELECT COUNT(*) FROM AkilFlowOperaciones.dbo.encomiendas)        AS encomiendas_original,
+       (SELECT COUNT(*) FROM AkilFlowOperaciones_DR.dbo.encomiendas) AS encomiendas_restaurada;
 
-DBCC CHECKDB ('AkilFlow_Prueba') WITH NO_INFOMSGS;
+DBCC CHECKDB ('AkilFlowOperaciones_DR') WITH NO_INFOMSGS;
 PRINT 'CHECKDB sin errores: la base restaurada está íntegra.';
 GO
 
@@ -142,6 +142,6 @@ GO
    (ej. disco local + NAS + nube). RPO = 15 min (LOG), RTO = 1 hora. */
 
 -- 4.2 Limpieza: borramos los vehículos de prueba y la base del simulacro
-DELETE FROM AkilFlow.dbo.vehiculos WHERE placa LIKE 'DRP%';
-DROP DATABASE AkilFlow_Prueba;
+DELETE FROM AkilFlowOperaciones.dbo.vehiculos WHERE placa LIKE 'DRP%';
+DROP DATABASE AkilFlowOperaciones_DR;
 GO

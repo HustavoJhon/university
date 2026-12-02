@@ -2,8 +2,8 @@
    PROYECTO FINAL BD2 - GRUPO 6 - Transportes Akil S.A.C.
    FASE 2: Seguridad (logins, usuarios, roles) y cifrado AES_256
    ---------------------------------------------------------
-   Requisito: base AkilFlow de la Fase 1 (o restaurar AkilFlow_Fase1.bak).
-   Ejecutar completo con F5. Al final crea C:\AkilFlow\AkilFlow_Fase2.bak
+   Requisito: base AkilFlowOperaciones de la Fase 1.
+   Ejecutar completo con F5.
    Para entrar con estos logins en SSMS la instancia debe estar en
    modo de autenticación MIXTO (SQL Server y Windows).
    ========================================================= */
@@ -23,9 +23,9 @@ IF NOT EXISTS (SELECT * FROM sys.server_principals WHERE name = 'login_auditor')
 GO
 
 /* ---------------------------------------------------------
-   2. CAPA 2: USUARIOS (entrar a la base) -> se guardan en AkilFlow
+   2. CAPA 2: USUARIOS (entrar a la base) -> se guardan en AkilFlowOperaciones
    --------------------------------------------------------- */
-USE AkilFlow;
+USE AkilFlowOperaciones;
 GO
 
 CREATE USER usr_operador   FOR LOGIN login_operador;
@@ -107,13 +107,3 @@ GO
 PRINT 'FASE 2 TERMINADA: 3 logins, 3 usuarios, 3 roles y datos personales cifrados con AES_256.';
 GO
 
-/* ---------------------------------------------------------
-   BACKUP DE LA FASE 2: guarda la base tal como quedó en esta fase.
-   Se restaura con 3_Restaurar_Fase2.sql
-   --------------------------------------------------------- */
-USE master;
-GO
-EXEC xp_create_subdir 'C:\AkilFlow';
-BACKUP DATABASE AkilFlow TO DISK = 'C:\AkilFlow\AkilFlow_Fase2.bak'
-WITH FORMAT, INIT, CHECKSUM;
-GO

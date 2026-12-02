@@ -1,21 +1,27 @@
 # Proyecto Final BD2 — Grupo 6 · Transportes Akil S.A.C.
 
-Base de datos de una empresa de transporte de encomiendas, dividida en **5 fases**.
-Cada fase tiene su carpeta en `01_Proyecto_SQL/` con tres scripts y su respaldo:
+Base de datos de una empresa de transporte de encomiendas, construida en **5 fases** y entregada
+en **dos respaldos**, igual que antes:
+
+- `AkilFlowOperaciones.bak`: base de operaciones (OLTP), Fases 1 a 3.
+- `dwh_AkilFlow.bak`: Data Warehouse, Fases 4 y 5.
+
+Todo está en `01_Proyecto_SQL/`:
 
 | Archivo | Para qué sirve |
 |---|---|
-| `1_Script_FaseN.sql` | Construye la fase y al final crea su `.bak` en `C:\AkilFlow\` |
-| `2_Consultas_FaseN.sql` | Consultas para mostrar la fase en la exposición |
-| `3_Restaurar_FaseN.sql` | Restaura el `.bak` y deja la base tal como estaba al terminar esa fase |
-| `AkilFlow_FaseN.bak` | Respaldo de la fase (desde la Fase 4 también `AkilFlow_DW_FaseN.bak`) |
+| `FaseN_.../1_Script_FaseN.sql` | Construye esa fase (código fuente) |
+| `FaseN_.../2_Consultas_FaseN.sql` | Consultas para mostrar esa fase en la exposición |
+| `Generar_Backups.sql` | Crea los dos `.bak` en `C:\AkilFlow\` |
+| `Restaurar_Proyecto.sql` | Restaura los dos `.bak` en otra PC (el aula) |
+| `AkilFlowOperaciones.bak` · `dwh_AkilFlow.bak` | Los respaldos de entrega |
 
 | Fase | Carpeta | Tema (criterio de la rúbrica) |
 |---|---|---|
 | 1 | `Fase1_Tablas_Indices` | 6 tablas en 3FN, PK/FK/CHECK, datos e índices clúster / no clúster |
 | 2 | `Fase2_Seguridad_Cifrado` | Logins y usuarios (2 capas), 3 roles con GRANT/DENY/REVOKE, cifrado AES_256 |
 | 3 | `Fase3_Auditoria_Backups` | SQL Server Audit, Extended Events (> 2 s), backups FULL/DIFF/LOG cifrados y restauración |
-| 4 | `Fase4_DataWarehouse_ETL` | Data Warehouse `AkilFlow_DW` en estrella (staging, 4 dimensiones, hechos) y ETL con MERGE |
+| 4 | `Fase4_DataWarehouse_ETL` | Data Warehouse `dwh_AkilFlow` en estrella (staging, 4 dimensiones, hechos) y ETL con MERGE |
 | 5 | `Fase5_Consultas_OLAP` | Vista para BI, rol analista y consultas ROLLUP, CUBE, RANK, LAG, slice y dice |
 
 ## Requisitos
@@ -25,7 +31,7 @@ Cada fase tiene su carpeta en `01_Proyecto_SQL/` con tres scripts y su respaldo:
 - Para entrar con los logins del proyecto, activar el modo **mixto**: clic derecho en el servidor →
   Propiedades → Seguridad → "Modo de autenticación de SQL Server y Windows" → reiniciar el servicio.
 
-## 1. Generar los `.bak` (una sola vez)
+## 1. Generar los `.bak` (una sola vez, en tu PC)
 
 Abrir en SSMS y ejecutar con **F5**, en este orden:
 
@@ -34,25 +40,22 @@ Abrir en SSMS y ejecutar con **F5**, en este orden:
 3. `Fase3_Auditoria_Backups/1_Script_Fase3.sql`
 4. `Fase4_DataWarehouse_ETL/1_Script_Fase4.sql`
 5. `Fase5_Consultas_OLAP/1_Script_Fase5.sql`
+6. `Generar_Backups.sql`
 
-Cada script crea su respaldo en `C:\AkilFlow\`. Copia cada `.bak` a la carpeta de su fase para entregarlo.
+Copia `C:\AkilFlow\AkilFlowOperaciones.bak` y `C:\AkilFlow\dwh_AkilFlow.bak` a `01_Proyecto_SQL/`
+para entregarlos.
 
-> Ejecuta los cinco seguidos, sin las consultas de por medio: las consultas de la Fase 4 agregan
-> encomiendas nuevas y cambiarían lo que guarda el `.bak` siguiente.
+## 2. Restaurar (en el aula)
 
-## 2. Restaurar una fase (en el aula)
-
-1. Copia el `.bak` de esa fase en `C:\AkilFlow\`. Para las Fases 4 y 5 son dos archivos.
-2. Abre `3_Restaurar_FaseN.sql` y ejecútalo con **F5**.
-3. Abre `2_Consultas_FaseN.sql` y ejecútalo por bloques (seleccionar y F5).
-
-Puedes restaurar cualquier fase en cualquier orden: cada `.bak` guarda ese momento del proyecto.
-El script de restauración también vuelve a crear lo que **no viaja dentro de un `.bak`** porque
-vive en `master`: logins, auditoría del servidor, Extended Events y el certificado de backups.
+1. Copia los dos `.bak` en `C:\AkilFlow\`.
+2. Abre `Restaurar_Proyecto.sql` y ejecútalo con **F5**. Además de restaurar las dos bases,
+   vuelve a crear lo que **no viaja dentro de un `.bak`** porque vive en `master`: logins,
+   auditoría del servidor, Extended Events y el certificado de backups.
+3. Para cada fase, abre su `2_Consultas_FaseN.sql` y ejecútalo por bloques (seleccionar y F5).
 
 Si aparece *"Operating system error 5 (Access is denied)"*, copia los `.bak` en la carpeta `Backup`
 de SQL Server (por ejemplo `C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Backup\`)
-y cambia la línea `@carpeta` al inicio del script de restauración.
+y cambia la línea `@carpeta` al inicio de `Restaurar_Proyecto.sql`.
 
 ## Credenciales (laboratorio)
 
@@ -61,7 +64,7 @@ y cambia la línea `@carpeta` al inicio del script de restauración.
 | `login_operador` | `Akil#Operador2026` | `usr_operador` → `rol_operador` | Registrar viajes y encomiendas. No borra y no ve el DNI |
 | `login_supervisor` | `Akil#Supervisor2026` | `usr_supervisor` → `rol_supervisor` | Leer todo y descifrar el DNI y el teléfono. No modifica |
 | `login_auditor` | `Akil#Auditor2026` | `usr_auditor` → `rol_auditor` | Ver la operación. No ve encomiendas ni el DNI de los conductores |
-| `login_analista` | `Akil#Analista2026` | `usr_analista` → `rol_analista` (en `AkilFlow_DW`) | Leer la vista de reportes. No ve el staging |
+| `login_analista` | `Akil#Analista2026` | `usr_analista` → `rol_analista` (en `dwh_AkilFlow`) | Leer la vista de reportes. No ve el staging |
 
 Otras contraseñas: clave maestra de la base `Akil#ClaveMaestra2026`, clave maestra de `master`
 `Akil#MasterServidor2026`, certificado de backups `Akil#Certificado2026`.

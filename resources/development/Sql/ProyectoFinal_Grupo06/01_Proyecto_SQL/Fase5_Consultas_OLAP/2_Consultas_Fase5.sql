@@ -2,7 +2,7 @@
    FASE 5 - CONSULTAS OLAP PARA LA EXPOSICIÓN
    Ejecutar por partes.
    ========================================================= */
-USE AkilFlow_DW;
+USE dwh_AkilFlow;
 GO
 
 -- 1. ROLLUP: ingresos por año y trimestre, con subtotales y total general

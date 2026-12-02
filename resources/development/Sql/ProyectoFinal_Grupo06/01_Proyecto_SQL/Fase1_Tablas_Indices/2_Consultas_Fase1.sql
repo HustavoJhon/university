@@ -2,7 +2,7 @@
    FASE 1 - CONSULTAS PARA LA EXPOSICIÓN
    Ejecutar por partes (seleccionar el bloque y F5).
    ========================================================= */
-USE AkilFlow;
+USE AkilFlowOperaciones;
 GO
 
 -- 1. Tablas y cantidad de filas
@@ -20,9 +20,7 @@ ORDER BY tabla, tipo;
 
 -- 3. Probar un CHECK: esto debe FALLAR (peso negativo)
 BEGIN TRY
-    INSERT INTO encomiendas (codigo, viaje_id, remitente, dni_remitente, destinatario,
-                             telefono_destinatario, peso_kg, precio)
-    VALUES ('ENCERROR', 1, 'Prueba', '12345678', 'Prueba', '999999999', -5, 10);
+    UPDATE encomiendas SET peso_kg = -5 WHERE encomienda_id = 1;
 END TRY
 BEGIN CATCH
     PRINT 'Error esperado: ' + ERROR_MESSAGE();

@@ -2,8 +2,8 @@
    PROYECTO FINAL BD2 - GRUPO 6 - Transportes Akil S.A.C.
    FASE 3: Auditoría, Extended Events y plan de respaldos (DRP)
    ---------------------------------------------------------
-   Requisito: Fase 2 terminada (o restaurar AkilFlow_Fase2.bak).
-   Ejecutar completo con F5. Al final crea C:\AkilFlow\AkilFlow_Fase3.bak
+   Requisito: Fase 2 terminada.
+   Ejecutar completo con F5.
    Todo se guarda en C:\AkilFlow\ (las carpetas se crean solas).
    Usar SQL Server Developer: Express no permite backups cifrados.
    ========================================================= */
@@ -50,7 +50,7 @@ WITH (STATE = ON);
 GO
 
 -- A nivel de base: quién lee o modifica encomiendas y viajes
-USE AkilFlow;
+USE AkilFlowOperaciones;
 GO
 CREATE DATABASE AUDIT SPECIFICATION Audit_Base_AkilFlow
 FOR SERVER AUDIT Audit_AkilFlow
@@ -84,7 +84,7 @@ GO
    - Estrategia: FULL semanal, DIFF diario, LOG cada 15 min
      (se prueba en 2_Consultas_Fase3.sql).
    --------------------------------------------------------- */
-ALTER DATABASE AkilFlow SET RECOVERY FULL;
+ALTER DATABASE AkilFlowOperaciones SET RECOVERY FULL;
 GO
 
 IF NOT EXISTS (SELECT * FROM sys.symmetric_keys WHERE name = '##MS_DatabaseMasterKey##')
@@ -105,13 +105,3 @@ GO
 PRINT 'FASE 3 TERMINADA: auditoría, Extended Events, RECOVERY FULL y certificado de backups.';
 GO
 
-/* ---------------------------------------------------------
-   BACKUP DE LA FASE 3: guarda la base tal como quedó en esta fase.
-   Se restaura con 3_Restaurar_Fase3.sql
-   --------------------------------------------------------- */
-USE master;
-GO
-EXEC xp_create_subdir 'C:\AkilFlow';
-BACKUP DATABASE AkilFlow TO DISK = 'C:\AkilFlow\AkilFlow_Fase3.bak'
-WITH FORMAT, INIT, CHECKSUM;
-GO

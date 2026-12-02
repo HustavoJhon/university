@@ -2,7 +2,7 @@
    FASE 4 - CONSULTAS PARA LA EXPOSICIÓN
    Ejecutar por partes.
    ========================================================= */
-USE AkilFlow_DW;
+USE dwh_AkilFlow;
 GO
 
 -- 1. Tablas del Data Warehouse y sus filas
@@ -17,7 +17,7 @@ UNION ALL SELECT 'fact_encomiendas', COUNT(*) FROM fact_encomiendas;
 SELECT * FROM dim_ruta;
 
 -- 3. Conciliación: el OLTP y el DW deben tener los mismos totales
-SELECT 'OLTP' AS origen, COUNT(*) AS encomiendas, SUM(precio) AS ingresos FROM AkilFlow.dbo.encomiendas
+SELECT 'OLTP' AS origen, COUNT(*) AS encomiendas, SUM(precio) AS ingresos FROM AkilFlowOperaciones.dbo.encomiendas
 UNION ALL
 SELECT 'DW',             COUNT(*),                SUM(precio)              FROM fact_encomiendas;
 
@@ -36,34 +36,38 @@ GO
    Simulamos un nuevo día: un viaje con 3 encomiendas nuevas y una
    encomienda que cambia de estado. Luego volvemos a ejecutar el ETL.
    --------------------------------------------------------- */
-USE AkilFlow;
+USE AkilFlowOperaciones;
 GO
 
-INSERT INTO viajes (ruta_id, vehiculo_id, conductor_id, fecha_salida, estado)
-VALUES (1, 1, 1, '2026-12-01', 'programado');
+-- (si ya se ejecutó antes, no se vuelven a insertar)
+IF NOT EXISTS (SELECT * FROM encomiendas WHERE codigo = 'NUEVA01')
+BEGIN
+    INSERT INTO viajes (ruta_id, vehiculo_id, conductor_id, fecha_salida, estado)
+    VALUES (1, 1, 1, '2026-12-01', 'programado');
 
-DECLARE @viaje INT = SCOPE_IDENTITY();
+    DECLARE @viaje INT = SCOPE_IDENTITY();
 
-OPEN SYMMETRIC KEY llave_akilflow DECRYPTION BY CERTIFICATE cert_akilflow;
+    OPEN SYMMETRIC KEY llave_akilflow DECRYPTION BY CERTIFICATE cert_akilflow;
 
-INSERT INTO encomiendas (codigo, viaje_id, remitente, destinatario, peso_kg, precio,
-                         fecha_registro, dni_cifrado, telefono_cifrado)
-VALUES
-('NUEVA01', @viaje, 'Café Huabal',  'Exportadora CIX', 50, 27.50, '2026-12-01',
-    ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '45612378'), ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '987654321')),
-('NUEVA02', @viaje, 'Agro Jaén',    'Mercado Moshoqueque', 30, 16.50, '2026-12-01',
-    ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '41239876'), ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '976543210')),
-('NUEVA03', @viaje, 'Rosa Chávez',  'Pedro Ruiz', 5, 2.75, '2026-12-01',
-    ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '47896541'), ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '965432109'));
+    INSERT INTO encomiendas (codigo, viaje_id, remitente, destinatario, peso_kg, precio,
+                             fecha_registro, dni_cifrado, telefono_cifrado)
+    VALUES
+    ('NUEVA01', @viaje, 'Café Huabal',  'Exportadora CIX', 50, 27.50, '2026-12-01',
+        ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '45612378'), ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '987654321')),
+    ('NUEVA02', @viaje, 'Agro Jaén',    'Mercado Moshoqueque', 30, 16.50, '2026-12-01',
+        ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '41239876'), ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '976543210')),
+    ('NUEVA03', @viaje, 'Rosa Chávez',  'Pedro Ruiz', 5, 2.75, '2026-12-01',
+        ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '47896541'), ENCRYPTBYKEY(KEY_GUID('llave_akilflow'), '965432109'));
 
-CLOSE SYMMETRIC KEY llave_akilflow;
+    CLOSE SYMMETRIC KEY llave_akilflow;
+END
 
 -- Una encomienda antigua cambia de estado
 UPDATE encomiendas SET estado = 'en_transito' WHERE codigo = 'ENC000001';
 GO
 
 -- Ejecutamos el ETL otra vez
-USE AkilFlow_DW;
+USE dwh_AkilFlow;
 EXEC sp_etl_encomiendas;
 
 -- La bitácora muestra 3 filas más en la tabla de hechos
@@ -73,7 +77,7 @@ SELECT * FROM etl_log ORDER BY log_id;
 SELECT encomienda_id, estado FROM fact_encomiendas WHERE encomienda_id = 1;
 
 -- La conciliación sigue cuadrando
-SELECT 'OLTP' AS origen, COUNT(*) AS encomiendas, SUM(precio) AS ingresos FROM AkilFlow.dbo.encomiendas
+SELECT 'OLTP' AS origen, COUNT(*) AS encomiendas, SUM(precio) AS ingresos FROM AkilFlowOperaciones.dbo.encomiendas
 UNION ALL
 SELECT 'DW',             COUNT(*),                SUM(precio)              FROM fact_encomiendas;
 GO
